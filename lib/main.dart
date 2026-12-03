@@ -277,9 +277,11 @@ void edit(BuildContext c, T? old) {
         Expanded(child: DropdownButton<int>(value: t.pri, isExpanded: true, items: [for (var i = 0; i < 3; i++) DropdownMenuItem(value: i, child: Text(pris[i]))], onChanged: (v) => set(() => t.pri = v!)))]),
       SwitchListTile(title: const Text('منبّه بصوت وشاشة كاملة'), value: t.alarm, onChanged: (v) => set(() => t.alarm = v)),
       SwitchListTile(title: const Text('مفعّل'), value: t.on, onChanged: (v) => set(() => t.on = v)),
-      FilledButton(style: FilledButton.styleFrom(backgroundColor: green), onPressed: () {
+      FilledButton(style: FilledButton.styleFrom(backgroundColor: green), onPressed: () async {
         if (title.text.trim().isEmpty) return;
         t.title = title.text.trim(); t.note = note.text; t.quote = quote.text.trim(); if (t.offs.isEmpty) t.offs = [0];
+        final cl = clashes(t);
+        if (cl.isNotEmpty && !(await confirmClash(c, cl))) return;
         store.upsert(t); Navigator.pop(c);
       }, child: const Text('حفظ'))])));
   }));
@@ -341,3 +343,22 @@ void detail(BuildContext ctx, T t) {
         if (t.rep == 0) OutlinedButton.icon(icon: const Icon(Icons.check), label: Text(t.done ? 'إلغاء التم' : 'تم'), onPressed: () { t.done = !t.done; store.upsert(t); Navigator.pop(c); }),
         OutlinedButton.icon(icon: const Icon(Icons.delete_outline), label: const Text('حذف'), onPressed: () { t.del = true; store.upsert(t); Navigator.pop(c); })])])))));
 }
+
+// منع تكرار الميعاد: يدوّر على تذكيرات مفعّلة في نفس اليوم والساعة والدقيقة
+List<String> clashes(T t) {
+  final now = DateTime.now(), d = DateTime.fromMillisecondsSinceEpoch(t.due), base = t.rep == 0 ? DateTime(d.year, d.month, d.day) : now;
+  int hz(T x) => t.rep == 0 ? 1 : x.rep == 5 ? 400 : x.rep == 6 ? 90 : 21;
+  bool same(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day && a.hour == b.hour && a.minute == b.minute;
+  final mine = occ(t, base, hz(t)), out = <String>[];
+  for (final o in store.tasks.where((o) => o.id != t.id && !o.del && !o.done && o.on)) {
+    for (final a in occ(o, base, hz(o))) {
+      if (mine.any((m) => same(m.$1, a.$1))) { out.add('• ${o.title} — ${DateFormat('EEE d MMM – hh:mm a').format(a.$1)}'); break; }
+    }
+  }
+  return out;
+}
+
+Future<bool> confirmClash(BuildContext c, List<String> l) async => await showDialog<bool>(context: c, builder: (d) => AlertDialog(
+  title: const Text('الميعاد ده موجود بالفعل'),
+  content: Text('فيه تذكير في نفس اليوم والساعة:\n${l.take(4).join('\n')}${l.length > 4 ? '\n...' : ''}'),
+  actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('إضافة على أي حال'))])) ?? false;
