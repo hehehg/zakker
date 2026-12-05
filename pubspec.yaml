@@ -17,7 +17,14 @@ dependencies:
   intl: ^0.19.0
   adhan: ^2.0.0+1
   hijri: ^3.0.0
+  audioplayers: ^6.1.0
+  window_manager: ^0.4.3
+  tray_manager: ^0.2.3
+  launch_at_startup: ^0.3.1
 dev_dependencies:
   flutter_launcher_icons: ^0.14.3
 flutter:
   uses-material-design: true
+  assets:
+    - assets/sounds/
+    - assets/icon/app.ico
