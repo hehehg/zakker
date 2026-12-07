@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'desktop_stub.dart' if (dart.library.io) 'desktop.dart';
 import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
@@ -8,9 +9,6 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:adhan/adhan.dart';
 import 'package:audioplayers/audioplayers.dart';
-import 'package:launch_at_startup/launch_at_startup.dart';
-import 'package:tray_manager/tray_manager.dart';
-import 'package:window_manager/window_manager.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -114,20 +112,20 @@ NotificationDetails nd(bool alarm, [String snd = '', bool acts = false]) {
 }
 
 class T {
-  int id, due, rep, upd, cat = 0, pri = 0, n = 2, hm = 1, eh = 22, pr = 0, po = 0, ct = 0; String title, note, quote = '', snd = '', times = ''; List<int> offs, days = [], hd = [], dd = []; bool done, del, alarm = false, on = true;
+  int id, due, rep, upd, cat = 0, pri = 0, n = 2, hm = 1, eh = 22, pr = 0, po = 0, ct = 0, stock = 0; String title, note, quote = '', snd = '', times = ''; List<int> offs, days = [], hd = [], dd = []; bool done, del, alarm = false, on = true, sh = false; List<String> subs = [];
   T(this.id, this.title, this.note, this.due, this.offs, this.rep, this.done, this.del, this.upd);
-  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'note': note, 'due': due, 'offs': offs, 'rep': rep, 'done': done, 'del': del, 'upd': upd, 'cat': cat, 'pri': pri, 'alarm': alarm, 'on': on, 'quote': quote, 'days': days, 'n': n, 'hm': hm, 'hd': hd, 'snd': snd, 'eh': eh, 'times': times, 'dd': dd, 'pr': pr, 'po': po, 'ct': ct};
-  factory T.fromJson(Map<String, dynamic> j) => T(j['id'], j['title'], j['note'] ?? '', j['due'], List<int>.from(j['offs']), j['rep'], j['done'], j['del'] ?? false, j['upd'])..cat = j['cat'] ?? 0..pri = j['pri'] ?? 0..alarm = j['alarm'] ?? false..on = j['on'] ?? true..quote = j['quote'] ?? ''..days = List<int>.from(j['days'] ?? [])..n = j['n'] ?? 2..hm = j['hm'] ?? 1..hd = List<int>.from(j['hd'] ?? [])..snd = j['snd'] ?? ''..eh = j['eh'] ?? 22..times = j['times'] ?? ''..dd = List<int>.from(j['dd'] ?? [])..pr = j['pr'] ?? 0..po = j['po'] ?? 0..ct = j['ct'] ?? 0;
+  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'note': note, 'due': due, 'offs': offs, 'rep': rep, 'done': done, 'del': del, 'upd': upd, 'cat': cat, 'pri': pri, 'alarm': alarm, 'on': on, 'quote': quote, 'days': days, 'n': n, 'hm': hm, 'hd': hd, 'snd': snd, 'eh': eh, 'times': times, 'dd': dd, 'pr': pr, 'po': po, 'ct': ct, 'stock': stock, 'subs': subs, 'sh': sh};
+  factory T.fromJson(Map<String, dynamic> j) => T(j['id'], j['title'], j['note'] ?? '', j['due'], List<int>.from(j['offs']), j['rep'], j['done'], j['del'] ?? false, j['upd'])..cat = j['cat'] ?? 0..pri = j['pri'] ?? 0..alarm = j['alarm'] ?? false..on = j['on'] ?? true..quote = j['quote'] ?? ''..days = List<int>.from(j['days'] ?? [])..n = j['n'] ?? 2..hm = j['hm'] ?? 1..hd = List<int>.from(j['hd'] ?? [])..snd = j['snd'] ?? ''..eh = j['eh'] ?? 22..times = j['times'] ?? ''..dd = List<int>.from(j['dd'] ?? [])..pr = j['pr'] ?? 0..po = j['po'] ?? 0..ct = j['ct'] ?? 0..stock = j['stock'] ?? 0..subs = List<String>.from(j['subs'] ?? [])..sh = j['sh'] ?? false;
 }
 
 class Store extends ChangeNotifier {
-  List<T> tasks = []; bool syncOn = true, fb = false, dark = false, salawat = true; String? status; String city = 'الإسماعيلية'; int filter = -1, hOff = 0, pm = 0, asr = 0, sH = 1, sortMode = 0, viewMode = 0, seed = 1; double? lat, lng; bool gps = false; List<int> adj = [0, 0, 0, 0, 0]; String prayerSnd = 'adhan_time', salawatSnd = 'salawat'; bool autoStart = false, _busy = false, _again = false;
+  List<T> tasks = []; bool syncOn = true, fb = false, dark = false, salawat = true; String? status; String city = 'الإسماعيلية'; int filter = -1, hOff = 0, pm = 0, asr = 0, sH = 1, sortMode = 0, viewMode = 0, seed = 1; double? lat, lng; bool gps = false, qon = false; int qs = 23, qe = 6; String pin = '', family = ''; List<int> adj = [0, 0, 0, 0, 0]; String prayerSnd = 'adhan_time', salawatSnd = 'salawat'; bool autoStart = false, _busy = false, _again = false;
   late SharedPreferences sp;
   final np = FlutterLocalNotificationsPlugin();
 
   Future<void> init() async {
     sp = await SharedPreferences.getInstance();
-    syncOn = sp.getBool('sync') ?? true; dark = sp.getBool('dark') ?? false; salawat = sp.getBool('sal') ?? true; city = sp.getString('city') ?? city; hOff = sp.getInt('hoff') ?? 0; pm = sp.getInt('pm') ?? 0; asr = sp.getInt('asr') ?? 0; sH = sp.getInt('sh') ?? 1; prayerSnd = sp.getString('psnd') ?? 'adhan_time'; salawatSnd = sp.getString('ssnd') ?? 'salawat'; autoStart = sp.getBool('auto') ?? false; sortMode = sp.getInt('sort') ?? 0; viewMode = sp.getInt('view') ?? 0; gps = sp.getBool('gps') ?? false; lat = sp.getDouble('lat'); lng = sp.getDouble('lng');
+    syncOn = sp.getBool('sync') ?? true; dark = sp.getBool('dark') ?? false; salawat = sp.getBool('sal') ?? true; city = sp.getString('city') ?? city; hOff = sp.getInt('hoff') ?? 0; pm = sp.getInt('pm') ?? 0; asr = sp.getInt('asr') ?? 0; sH = sp.getInt('sh') ?? 1; prayerSnd = sp.getString('psnd') ?? 'adhan_time'; salawatSnd = sp.getString('ssnd') ?? 'salawat'; autoStart = sp.getBool('auto') ?? false; sortMode = sp.getInt('sort') ?? 0; viewMode = sp.getInt('view') ?? 0; gps = sp.getBool('gps') ?? false; lat = sp.getDouble('lat'); lng = sp.getDouble('lng'); qon = sp.getBool('qon') ?? false; qs = sp.getInt('qs') ?? 23; qe = sp.getInt('qe') ?? 6; pin = sp.getString('pin') ?? ''; family = sp.getString('fam') ?? '';
     final ad = (sp.getString('adj') ?? '0,0,0,0,0').split(','); if (ad.length == 5) adj = ad.map((e) => int.tryParse(e) ?? 0).toList();
     tasks = (jsonDecode(sp.getString('tasks') ?? '[]') as List).map((e) => T.fromJson(e)).toList();
     if (!(sp.getBool('seeded2') ?? false)) { tasks.addAll(templates2()); sp.setBool('seeded2', true); sp.setString('tasks', jsonEncode(tasks.map((e) => e.toJson()).toList())); }
@@ -135,16 +133,16 @@ class Store extends ChangeNotifier {
     try { await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform); fb = true; } catch (_) {}
     tzd.initializeTimeZones();
     try { tz.setLocalLocation(tz.getLocation(await FlutterTimezone.getLocalTimezone())); } catch (_) {}
-    await np.initialize(onDidReceiveNotificationResponse: _resp, const InitializationSettings(
+    if (!kIsWeb) await np.initialize(onDidReceiveNotificationResponse: _resp, const InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       windows: WindowsInitializationSettings(appName: 'ذكّرني', appUserModelId: 'com.zakker.app', guid: 'b1f0c1de-4a53-4a6e-9a1d-5a1f3d0c7e11')));
-    if (Platform.isAndroid) {
+    if (isAnd) {
       final a = np.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
       await a?.requestNotificationsPermission(); await a?.requestExactAlarmsPermission();
     }
     await schedule();
     Timer.periodic(const Duration(seconds: 30), (_) => _tick());
-    if (Platform.isAndroid) np.getNotificationAppLaunchDetails().then((d) { if (d?.didNotificationLaunchApp ?? false) Future.delayed(const Duration(seconds: 1), () => _open(d!.notificationResponse?.payload)); });
+    if (isAnd) np.getNotificationAppLaunchDetails().then((d) { if (d?.didNotificationLaunchApp ?? false) Future.delayed(const Duration(seconds: 1), () => _open(d!.notificationResponse?.payload)); });
     sync();
   }
 
@@ -204,28 +202,31 @@ class Store extends ChangeNotifier {
     try { do { _again = false; await _schedule(); } while (_again); } finally { _busy = false; }
   }
 
-  void save2() { sp.setInt('pm', pm); sp.setInt('asr', asr); sp.setInt('sh', sH); sp.setString('adj', adj.join(',')); sp.setString('psnd', prayerSnd); sp.setString('ssnd', salawatSnd); sp.setBool('auto', autoStart); sp.setBool('gps', gps); notifyListeners(); schedule(); }
-  Future<void> setAuto(bool v) async { autoStart = v; v ? await launchAtStartup.enable() : await launchAtStartup.disable(); save2(); }
+  bool quiet(DateTime d) => qon && (qs > qe ? d.hour >= qs || d.hour < qe : d.hour >= qs && d.hour < qe);
+  void setPin(String v) { pin = v; sp.setString('pin', v); }
+  void save2() { sp.setInt('pm', pm); sp.setInt('asr', asr); sp.setInt('sh', sH); sp.setString('adj', adj.join(',')); sp.setString('psnd', prayerSnd); sp.setString('ssnd', salawatSnd); sp.setBool('auto', autoStart); sp.setBool('gps', gps); sp.setBool('qon', qon); sp.setInt('qs', qs); sp.setInt('qe', qe); notifyListeners(); schedule(); }
+  Future<void> setAuto(bool v) async { autoStart = v; await desktopAuto(v); save2(); }
   String _asnd(int id) => id >= 1700000000 ? salawatSnd : id < 1500000100 ? prayerSnd : '';
   void _open(String? pl) {
     final x = (pl ?? '').split('|'); if (x.length != 2) return;
     final l = tasks.where((e) => '${e.id}' == x[0]).toList(); if (l.isNotEmpty) showAlarm(l.first, int.tryParse(x[1]) ?? 0);
   }
   void fireWin(T t, int nid, String body) {
-    if (t.alarm) { windowManager.show(); windowManager.focus(); showAlarm(t, nid); } else { np.show(nid, t.title, body, null); playSnd(t.snd); }
+    if (t.alarm) { desktopShow(); showAlarm(t, nid); } else { np.show(nid, t.title, body, null); playSnd(t.snd); }
   }
   Future<void> snooze(T t, int nid, int m) async {
     await np.cancel(nid);
-    if (Platform.isAndroid) {
+    if (isAnd) {
       await np.zonedSchedule(nid, t.title, t.quote.isEmpty ? 'تذكير مؤجّل' : t.quote, tz.TZDateTime.now(tz.local).add(Duration(minutes: m)), nd(t.alarm, t.snd, true),
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle, payload: '${t.id}|$nid');
     } else { Timer(Duration(minutes: m), () => fireWin(t, nid, 'تذكير مؤجّل')); }
   }
 
   Future<void> _schedule() async {
-    if (!Platform.isAndroid) return;
+    if (!isAnd) return;
     await np.cancelAll();
     for (final e in auto()) {
+      if (e.$1 >= 1500000100 && quiet(e.$2)) continue;
       await np.zonedSchedule(e.$1, e.$3, e.$4, tz.TZDateTime.from(e.$2, tz.local), nd(false, _asnd(e.$1)),
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle);
     }
@@ -235,7 +236,7 @@ class Store extends ChangeNotifier {
       for (var k = 0; k < os.length; k++) {
         for (var j = 0; j < t.offs.length; j++) {
           final o = t.offs[j], at = os[k].$1.subtract(Duration(minutes: o));
-          if (at.isBefore(now) || ++cnt > 450) continue;
+          if (at.isBefore(now) || (!t.alarm && quiet(at)) || ++cnt > 450) continue;
           await np.zonedSchedule((t.id % 10000) * 10000 + k * 10 + j, t.title, _body(t, os[k].$2, o), tz.TZDateTime.from(at, tz.local), nd(t.alarm, t.snd, true),
             androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle, payload: '${t.id}|${(t.id % 10000) * 10000 + k * 10 + j}');
         }
@@ -261,17 +262,17 @@ class Store extends ChangeNotifier {
 
   final fired = <String>{};
   void _tick() {
-    if (!Platform.isWindows) return;
+    if (!isWin) return;
     final n = DateTime.now(), nm = n.millisecondsSinceEpoch;
     for (final e in auto(all: true)) {
       final at = e.$2.millisecondsSinceEpoch;
-      if (nm >= at && nm < at + 120000 && fired.add('a${e.$1}')) { np.show(e.$1, e.$3, e.$4, null); playSnd(_asnd(e.$1)); }
+      if (nm >= at && nm < at + 120000 && fired.add('a${e.$1}') && !(e.$1 >= 1500000100 && quiet(e.$2))) { np.show(e.$1, e.$3, e.$4, null); playSnd(_asnd(e.$1)); }
     }
     for (final t in tasks.where((t) => !t.del && !t.done && t.on)) {
       for (final (w, b) in occ(t, n.subtract(const Duration(days: 1)), 3)) {
         for (final o in t.offs) {
           final at = w.millisecondsSinceEpoch - o * 60000, k = '${t.id}-$o-$at';
-          if (nm >= at && nm < at + 120000 && fired.add(k)) fireWin(t, (t.id % 10000) * 10000 + o, _body(t, b, o));
+          if (nm >= at && nm < at + 120000 && fired.add(k) && !(!t.alarm && quiet(DateTime.fromMillisecondsSinceEpoch(at)))) fireWin(t, (t.id % 10000) * 10000 + o, _body(t, b, o));
         }
       }
     }
@@ -289,6 +290,12 @@ class Store extends ChangeNotifier {
       for (final t in tasks) {
         final r = remote['${t.id}'];
         if (r == null || t.upd > r.upd) await col.doc('${t.id}').set(t.toJson());
+      }
+      if (family.isNotEmpty) {
+        final g = FirebaseFirestore.instance.collection('groups/$family/tasks');
+        final gr = {for (final d in (await g.get()).docs) d.id: T.fromJson(d.data())};
+        for (final x in gr.values) { final i = tasks.indexWhere((t) => t.id == x.id); if (i < 0) { tasks.add(x..sh = true); } else if (x.upd > tasks[i].upd) { tasks[i] = x..sh = true; } }
+        for (final t in tasks.where((t) => t.sh)) { final x = gr['${t.id}']; if (x == null || t.upd > x.upd) await g.doc('${t.id}').set(t.toJson()); }
       }
       status = 'تمت المزامنة ${DateFormat.Hm().format(DateTime.now())}'; _save(); schedule();
     } catch (_) { status = 'تعذرت المزامنة (أوفلاين؟)'; notifyListeners(); }
@@ -311,14 +318,14 @@ class Store extends ChangeNotifier {
 final store = Store();
 void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (Platform.isWindows) await winInit(args);
+  if (isWin) await winInit(args);
   await store.init();
   runApp(ListenableBuilder(listenable: store, builder: (_, __) => MaterialApp(
     navigatorKey: navKey, debugShowCheckedModeBanner: false, themeMode: store.dark ? ThemeMode.dark : ThemeMode.light,
     darkTheme: ThemeData(useMaterial3: true, colorScheme: ColorScheme.fromSeed(seedColor: green, secondary: gold, brightness: Brightness.dark)),
     theme: ThemeData(useMaterial3: true, colorScheme: ColorScheme.fromSeed(seedColor: green, secondary: gold), scaffoldBackgroundColor: const Color(0xFFF7F3E8)),
     builder: (c, w) => Directionality(textDirection: ui.TextDirection.rtl, child: w!),
-    home: const Home())));
+    home: const Gate())));
 }
 
 class Home extends StatelessWidget {
@@ -328,6 +335,7 @@ class Home extends StatelessWidget {
     final l = store.live.where((t) => store.filter < 0 || t.cat == store.filter).toList();
     return Scaffold(
       appBar: AppBar(title: const Text('﷽  ذكّرني'), backgroundColor: green, foregroundColor: Colors.white, actions: [
+        IconButton(icon: const Icon(Icons.apps), onPressed: () => Navigator.push(c, MaterialPageRoute(builder: (_) => const Tools()))),
         PopupMenuButton<String>(icon: const Icon(Icons.view_quilt), onSelected: (v) {
           if (v == 's4') store.seed = Random().nextInt(1 << 30);
           if (v[0] == 'v') { store.viewMode = int.parse(v.substring(1)); } else { store.sortMode = int.parse(v.substring(1)); }
@@ -338,7 +346,7 @@ class Home extends StatelessWidget {
         IconButton(icon: const Icon(Icons.sync), onPressed: store.sync),
         IconButton(icon: const Icon(Icons.settings), onPressed: () => showDialog(context: c, builder: (_) => const Settings()))]),
       floatingActionButton: FloatingActionButton.extended(backgroundColor: gold, onPressed: () => edit(c, null), icon: const Icon(Icons.add), label: const Text('مهمة جديدة')),
-      body: Column(children: [SizedBox(height: 48, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.all(6), children: [for (var i = -1; i < cats.length; i++) Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: ChoiceChip(label: Text(i < 0 ? 'الكل' : cats[i]), selected: store.filter == i, onSelected: (_) { store.filter = i; store.setPref(); }))])), Expanded(child: l.isEmpty ? const Center(child: Text('لا توجد مهام.. استعن بالله وابدأ ✨'))
+      body: Column(children: [quickAdd(c), SizedBox(height: 48, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.all(6), children: [for (var i = -1; i < cats.length; i++) Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: ChoiceChip(label: Text(i < 0 ? 'الكل' : cats[i]), selected: store.filter == i, onSelected: (_) { store.filter = i; store.setPref(); }))])), Expanded(child: l.isEmpty ? const Center(child: Text('لا توجد مهام.. استعن بالله وابدأ ✨'))
         : viewBody(c, l))]),
       bottomNavigationBar: store.status == null ? null : Padding(padding: const EdgeInsets.all(8), child: Text(store.status!, textAlign: TextAlign.center)));
   });
@@ -346,7 +354,7 @@ class Home extends StatelessWidget {
 
 void edit(BuildContext c, T? old) {
   final t = old ?? T(DateTime.now().microsecondsSinceEpoch % 1000000000, '', '', DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch, [0, 15], 0, false, false, 0)..ct = DateTime.now().millisecondsSinceEpoch;
-  final title = TextEditingController(text: t.title), note = TextEditingController(text: t.note), quote = TextEditingController(text: t.quote);
+  final title = TextEditingController(text: t.title), note = TextEditingController(text: t.note), quote = TextEditingController(text: t.quote), subs = TextEditingController(text: t.subs.map((e) => e.substring(2)).join('\n')), stock = TextEditingController(text: t.stock == 0 ? '' : '${t.stock}');
   showModalBottomSheet(context: c, isScrollControlled: true, builder: (_) => StatefulBuilder(builder: (c, set) {
     final d = DateTime.fromMillisecondsSinceEpoch(t.due);
     return Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(c).viewInsets.bottom + 16), child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -377,6 +385,9 @@ void edit(BuildContext c, T? old) {
         if (t.rep == 5) Expanded(child: DropdownButton<int>(value: t.hm, isExpanded: true, items: [for (var i = 1; i <= 12; i++) DropdownMenuItem(value: i, child: Text(hMonths[i - 1]))], onChanged: (v) => set(() => t.hm = v!))),
         const SizedBox(width: 8),
         Expanded(child: TextField(decoration: const InputDecoration(labelText: 'الأيام الهجرية (مثل 13,14,15)'), controller: TextEditingController(text: t.hd.join(',')), onChanged: (v) => t.hd = v.split(RegExp(r'[,،\s]+')).map(int.tryParse).whereType<int>().toList()))]),
+      TextField(controller: subs, maxLines: null, decoration: const InputDecoration(labelText: 'مهام فرعية (كل مهمة في سطر)')),
+      TextField(controller: stock, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'عدد الجرعات/الحبات المتبقية (اختياري)')),
+      SwitchListTile(title: const Text('مشاركة مع العائلة'), value: t.sh, onChanged: (v) => set(() => t.sh = v)),
       Row(children: [
         Expanded(child: DropdownButton<int>(value: t.cat, isExpanded: true, items: [for (var i = 0; i < cats.length; i++) DropdownMenuItem(value: i, child: Text(cats[i]))], onChanged: (v) => set(() => t.cat = v!))),
         const SizedBox(width: 8),
@@ -386,7 +397,10 @@ void edit(BuildContext c, T? old) {
       SwitchListTile(title: const Text('مفعّل'), value: t.on, onChanged: (v) => set(() => t.on = v)),
       FilledButton(style: FilledButton.styleFrom(backgroundColor: green), onPressed: () async {
         if (title.text.trim().isEmpty) return;
-        t.title = title.text.trim(); t.note = note.text; t.quote = quote.text.trim(); if (t.offs.isEmpty) t.offs = [0];
+        t.title = title.text.trim(); t.note = note.text; t.quote = quote.text.trim();
+        final old = {for (final e in t.subs) e.substring(2): e[0] == '1'};
+        t.subs = subs.text.split('\n').map((e) => e.trim()).where((e) => e.isNotEmpty).map((e) => '${old[e] == true ? 1 : 0}|$e').toList();
+        t.stock = int.tryParse(stock.text) ?? 0; if (t.offs.isEmpty) t.offs = [0];
         final cl = clashes(t);
         if (cl.isNotEmpty && !(await confirmClash(c, cl))) return;
         store.upsert(t); Navigator.pop(c);
@@ -411,8 +425,17 @@ class _S extends State<Settings> {
       DropdownButton<String>(value: store.prayerSnd, isExpanded: true, items: [for (final e in sounds.entries) DropdownMenuItem(value: e.key, child: Text('نغمة الصلوات: ${e.value}'))], onChanged: (v) { store.prayerSnd = v!; store.save2(); playSnd(v); setState(() {}); }),
       DropdownButton<String>(value: store.salawatSnd, isExpanded: true, items: [for (final e in sounds.entries) DropdownMenuItem(value: e.key, child: Text('نغمة الصلاة على النبي: ${e.value}'))], onChanged: (v) { store.salawatSnd = v!; store.save2(); playSnd(v); setState(() {}); }),
       DropdownButton<int>(value: store.sH, isExpanded: true, items: [for (final h in [1, 2, 3, 4, 6]) DropdownMenuItem(value: h, child: Text('الصلاة على النبي كل $h ساعة'))], onChanged: (v) { store.sH = v!; store.save2(); setState(() {}); }),
-      if (Platform.isWindows) SwitchListTile(title: const Text('التشغيل مع ويندوز (في الخلفية)'), value: store.autoStart, onChanged: (v) { store.setAuto(v); setState(() {}); }),
+      if (isWin) SwitchListTile(title: const Text('التشغيل مع ويندوز (في الخلفية)'), value: store.autoStart, onChanged: (v) { store.setAuto(v); setState(() {}); }),
+      SwitchListTile(title: const Text('ساعات الهدوء (بدون إشعارات عادية)'), value: store.qon, onChanged: (v) { store.qon = v; store.save2(); setState(() {}); }),
+      if (store.qon) Row(children: [
+        Expanded(child: DropdownButton<int>(value: store.qs, isExpanded: true, items: [for (var h = 0; h < 24; h++) DropdownMenuItem(value: h, child: Text('من $h:00'))], onChanged: (v) { store.qs = v!; store.save2(); setState(() {}); })),
+        const SizedBox(width: 8),
+        Expanded(child: DropdownButton<int>(value: store.qe, isExpanded: true, items: [for (var h = 0; h < 24; h++) DropdownMenuItem(value: h, child: Text('إلى $h:00'))], onChanged: (v) { store.qe = v!; store.save2(); setState(() {}); }))]),
       TextButton.icon(icon: const Icon(Icons.my_location), label: Text(store.gps ? 'الموقع: GPS (اضغط للتحديث)' : 'تحديد موقعي بالـ GPS'), onPressed: () async { final ok = await store.locate(); msg = ok ? 'تم تحديد موقعك' : 'تعذر تحديد الموقع (تأكد من الإذن)'; setState(() {}); }),
+      Row(children: [Expanded(child: TextButton.icon(icon: const Icon(Icons.lock), label: Text(store.pin.isEmpty ? 'تفعيل قفل برمز PIN' : 'تغيير رمز القفل'), onPressed: () => askPin(context).then((_) => setState(() {})))),
+        if (store.pin.isNotEmpty) TextButton(onPressed: () { store.setPin(''); setState(() {}); }, child: const Text('إزالة'))]),
+      TextField(decoration: const InputDecoration(labelText: 'كود العائلة (للتذكيرات المشتركة)'), controller: TextEditingController(text: store.family), onChanged: (v) { store.family = v.trim(); store.sp.setString('fam', store.family); }),
+      TextButton(onPressed: () { store.family = 'f${Random().nextInt(1 << 30)}${Random().nextInt(1 << 30)}'; store.sp.setString('fam', store.family); setState(() {}); }, child: const Text('إنشاء كود عائلة جديد')),
       Wrap(children: [
         TextButton.icon(icon: const Icon(Icons.upload), label: const Text('نسخ احتياطي'), onPressed: () async { await Clipboard.setData(ClipboardData(text: jsonEncode(store.tasks.map((e) => e.toJson()).toList()))); msg = 'تم نسخ التذكيرات للحافظة، الصقها في ملف أو رسالة'; setState(() {}); }),
         TextButton.icon(icon: const Icon(Icons.download), label: const Text('استيراد'), onPressed: () async { final d = await Clipboard.getData('text/plain'); final n = store.importJson(d?.text ?? ''); msg = n < 0 ? 'الحافظة لا تحتوي نسخة صالحة' : 'تم استيراد $n تذكير'; setState(() {}); })]),
@@ -453,10 +476,13 @@ void detail(BuildContext ctx, T t) {
       Text('التكرار: ${repeats[t.rep]}  •  ${cats[t.cat]}'),
       if (t.rep != 0) Text('🔥 سلسلتك: ${streak(t)} يوم  •  التزام آخر 7 أيام: ${week(t)}%', style: const TextStyle(fontWeight: FontWeight.bold)),
       for (final e in nx) Text('• ${DateFormat('EEE d MMM yyyy – hh:mm a').format(e.$1)}   |   ${hs(e.$1)}'),
+      for (var i = 0; i < t.subs.length; i++) CheckboxListTile(dense: true, controlAffinity: ListTileControlAffinity.leading, value: t.subs[i][0] == '1', title: Text(t.subs[i].substring(2)), onChanged: (v) { t.subs[i] = '${v! ? 1 : 0}|${t.subs[i].substring(2)}'; store.upsert(t); set(() {}); }),
+      if (t.stock > 0) Text(t.stock <= 3 ? '⚠️ باقي ${t.stock} فقط — جهّز التجديد' : 'المتبقي: ${t.stock}', style: TextStyle(color: t.stock <= 3 ? Colors.red : null)),
+      if (t.rep != 0) Wrap(spacing: 3, children: [for (final k in lastDays(t)) Tooltip(message: k.$1, child: Icon(k.$2 ? Icons.check_circle : Icons.cancel, size: 18, color: k.$2 ? green : Colors.red.shade300))]),
       SwitchListTile(title: const Text('مفعّل'), value: t.on, onChanged: (v) { t.on = v; store.upsert(t); set(() {}); }),
       Wrap(spacing: 8, children: [
         FilledButton.icon(icon: const Icon(Icons.edit), label: const Text('تعديل'), onPressed: () { Navigator.pop(c); edit(ctx, t); }),
-        if (t.rep != 0) FilledButton.icon(icon: const Icon(Icons.local_fire_department), label: Text(t.dd.contains(dkey(DateTime.now())) ? 'إلغاء تم اليوم' : 'تم اليوم'), onPressed: () { final k = dkey(DateTime.now()); t.dd.contains(k) ? t.dd.remove(k) : t.dd.add(k); store.upsert(t); set(() {}); }),
+        if (t.rep != 0) FilledButton.icon(icon: const Icon(Icons.local_fire_department), label: Text(t.dd.contains(dkey(DateTime.now())) ? 'إلغاء تم اليوم' : 'تم اليوم'), onPressed: () { final k = dkey(DateTime.now()); if (t.dd.contains(k)) { t.dd.remove(k); if (t.stock > 0) t.stock++; } else { t.dd.add(k); if (t.stock > 0) t.stock--; } store.upsert(t); set(() {}); }),
         if (t.rep == 0) OutlinedButton.icon(icon: const Icon(Icons.check), label: Text(t.done ? 'إلغاء التم' : 'تم'), onPressed: () { t.done = !t.done; store.upsert(t); Navigator.pop(c); }),
         OutlinedButton.icon(icon: const Icon(Icons.delete_outline), label: const Text('حذف'), onPressed: () { t.del = true; store.upsert(t); Navigator.pop(c); })])])))));
 }
@@ -497,6 +523,7 @@ class _P extends State<Prayers> {
         Expanded(child: Text('${pNames[i]}: ${f.format(ts[i].toLocal().add(Duration(minutes: store.adj[i])))}')),
         IconButton(icon: const Icon(Icons.remove), onPressed: () { store.adj[i]--; up(); }), Text('${store.adj[i]}'),
         IconButton(icon: const Icon(Icons.add), onPressed: () { store.adj[i]++; up(); })]),
+      Text('اتجاه القبلة: ${qibla(k).toStringAsFixed(0)}° من الشمال مع عقارب الساعة'),
       const Text('الأرقام = دقائق تقديم/تأخير عن الحساب. المدينة من الإعدادات.')]))));
   }
 }
@@ -504,7 +531,7 @@ class _P extends State<Prayers> {
 class AlarmScreen extends StatefulWidget { final T t; final int nid; const AlarmScreen(this.t, this.nid, {super.key}); @override State<AlarmScreen> createState() => _A(); }
 class _A extends State<AlarmScreen> {
   @override
-  void initState() { super.initState(); if (!Platform.isAndroid) playSnd(widget.t.snd, loop: true); }
+  void initState() { super.initState(); if (!isAnd) playSnd(widget.t.snd, loop: true); }
   void done(bool snz, [int m = 0]) async {
     await _ap?.stop();
     if (snz) { await store.snooze(widget.t, widget.nid, m); } else { await store.np.cancel(widget.nid); }
@@ -521,24 +548,6 @@ class _A extends State<AlarmScreen> {
     Wrap(spacing: 8, children: [for (final m in [5, 10, 15]) OutlinedButton(style: OutlinedButton.styleFrom(foregroundColor: Colors.white), onPressed: () => done(true, m), child: Text('تأجيل $m د'))]),
     const SizedBox(height: 16),
     FilledButton(style: FilledButton.styleFrom(backgroundColor: gold, foregroundColor: Colors.black, minimumSize: const Size(220, 56)), onPressed: () => done(false), child: const Text('إيقاف', style: TextStyle(fontSize: 20)))])))));
-}
-
-class _WL with WindowListener { @override void onWindowClose() { windowManager.hide(); } }
-class _TL with TrayListener {
-  @override void onTrayIconMouseDown() { windowManager.show(); windowManager.focus(); }
-  @override void onTrayIconRightMouseDown() { trayManager.popUpContextMenu(); }
-  @override void onTrayMenuItemClick(MenuItem m) { if (m.key == 'open') { windowManager.show(); windowManager.focus(); } else { exit(0); } }
-}
-Future<void> winInit(List<String> args) async {
-  await windowManager.ensureInitialized();
-  await windowManager.setPreventClose(true);
-  windowManager.addListener(_WL());
-  await trayManager.setIcon('assets/icon/app.ico');
-  await trayManager.setToolTip('ذكّرني');
-  await trayManager.setContextMenu(Menu(items: [MenuItem(key: 'open', label: 'فتح'), MenuItem(key: 'exit', label: 'خروج')]));
-  trayManager.addListener(_TL());
-  launchAtStartup.setup(appName: 'Zakker', appPath: Platform.resolvedExecutable, args: ['--hidden']);
-  if (args.contains('--hidden')) { await windowManager.waitUntilReadyToShow(null, () async { await windowManager.hide(); }); }
 }
 
 List<DateTime> pts(DateTime d) {
@@ -582,3 +591,159 @@ List<T> templates2() => [
   tp(13, 'سورة الكهف والصلاة على النبي (الجمعة)', 'اقرأ سورة الكهف وأكثر من الصلاة على النبي ﷺ يوم الجمعة', 'نورٌ لك ما بين الجمعتين ✨', 8, 0, 3, days: [5]),
   tp(14, 'ساعة الإجابة (الجمعة)', 'اجتهد بالدعاء قبل المغرب فهي من أرجى ساعات الإجابة', 'ساعة لا يُردّ فيها دعاء 🤲', 16, 30, 3, days: [5]),
 ];
+
+double qibla(List<double> k) {
+  final p1 = k[0] * pi / 180, p2 = 21.4225 * pi / 180, dl = (39.8262 - k[1]) * pi / 180;
+  return (atan2(sin(dl), cos(p1) * tan(p2) - sin(p1) * cos(dl)) * 180 / pi + 360) % 360;
+}
+
+class Tools extends StatelessWidget {
+  const Tools({super.key});
+  @override
+  Widget build(BuildContext c) => DefaultTabController(length: 4, child: Scaffold(
+    appBar: AppBar(title: const Text('أدواتي'), backgroundColor: green, foregroundColor: Colors.white,
+      bottom: const TabBar(labelColor: Colors.white, unselectedLabelColor: Colors.white70, indicatorColor: gold, tabs: [Tab(text: 'السبحة'), Tab(text: 'الماء'), Tab(text: 'الورد'), Tab(text: 'التقويم')])),
+    body: const TabBarView(children: [TasbihTab(), WaterTab(), QuranTab(), CalTab()])));
+}
+
+class TasbihTab extends StatefulWidget { const TasbihTab({super.key}); @override State<TasbihTab> createState() => _TT(); }
+class _TT extends State<TasbihTab> {
+  static const az = ['سبحان الله', 'الحمد لله', 'الله أكبر', 'لا إله إلا الله', 'أستغفر الله', 'اللهم صلِّ وسلِّم على نبينا محمد'];
+  int i = 0, tg = 33;
+  @override
+  Widget build(BuildContext c) {
+    final n = store.sp.getInt('tas$i') ?? 0;
+    return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      DropdownButton<int>(value: i, items: [for (var k = 0; k < az.length; k++) DropdownMenuItem(value: k, child: Text(az[k]))], onChanged: (v) => setState(() => i = v!)),
+      Wrap(spacing: 6, children: [for (final g in [33, 99, 100, 1000]) ChoiceChip(label: Text('$g'), selected: tg == g, onSelected: (_) => setState(() => tg = g))]),
+      const SizedBox(height: 16),
+      Material(color: green, shape: const CircleBorder(), child: InkWell(customBorder: const CircleBorder(), onTap: () {
+        store.sp.setInt('tas$i', n + 1); (n + 1) % tg == 0 ? HapticFeedback.heavyImpact() : HapticFeedback.lightImpact(); setState(() {});
+      }, child: SizedBox(width: 200, height: 200, child: Center(child: Text('$n', style: const TextStyle(color: Colors.white, fontSize: 52, fontWeight: FontWeight.bold)))))),
+      Text('الدورات المكتملة: ${n ~/ tg}'),
+      TextButton(onPressed: () => setState(() => store.sp.setInt('tas$i', 0)), child: const Text('تصفير'))]));
+  }
+}
+
+class WaterTab extends StatefulWidget { const WaterTab({super.key}); @override State<WaterTab> createState() => _WT(); }
+class _WT extends State<WaterTab> {
+  String get key => 'w${dkey(DateTime.now())}';
+  @override
+  Widget build(BuildContext c) {
+    final n = store.sp.getInt(key) ?? 0, g = store.sp.getInt('wgoal') ?? 8;
+    void goal(int v) => setState(() => store.sp.setInt('wgoal', v < 1 ? 1 : v));
+    return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      const Icon(Icons.water_drop, size: 64, color: Colors.blue),
+      Text('$n / $g كوب  (${n * 250} مل)', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+      Padding(padding: const EdgeInsets.all(16), child: LinearProgressIndicator(value: (n / g).clamp(0, 1).toDouble(), minHeight: 12, color: Colors.blue)),
+      Wrap(spacing: 8, children: [
+        FilledButton.icon(icon: const Icon(Icons.add), label: const Text('شربت كوب'), onPressed: () => setState(() => store.sp.setInt(key, n + 1))),
+        OutlinedButton(onPressed: n > 0 ? () => setState(() => store.sp.setInt(key, n - 1)) : null, child: const Text('تراجع'))]),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [const Text('الهدف اليومي (أكواب):'), IconButton(icon: const Icon(Icons.remove), onPressed: () => goal(g - 1)), Text('$g'), IconButton(icon: const Icon(Icons.add), onPressed: () => goal(g + 1))]),
+      if (n >= g) const Text('ما شاء الله، حققت هدفك 💧')]));
+  }
+}
+
+class QuranTab extends StatefulWidget { const QuranTab({super.key}); @override State<QuranTab> createState() => _QT(); }
+class _QT extends State<QuranTab> {
+  @override
+  Widget build(BuildContext c) {
+    final p = store.sp.getInt('qpage') ?? 0, g = store.sp.getInt('qgoal') ?? 5, left = 604 - p;
+    void setPage(int v) => setState(() => store.sp.setInt('qpage', v.clamp(0, 604).toInt()));
+    void setGoal(int v) => setState(() => store.sp.setInt('qgoal', v < 1 ? 1 : v));
+    return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      const Icon(Icons.menu_book, size: 64, color: green),
+      Text('الصفحة $p من 604', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+      Padding(padding: const EdgeInsets.all(16), child: LinearProgressIndicator(value: p / 604, minHeight: 12, color: green)),
+      Text(left <= 0 ? 'ما شاء الله، ختمت المصحف 🤍' : 'باقي $left صفحة • ختمة بعد حوالي ${(left / g).ceil()} يوم بوردك'),
+      const SizedBox(height: 8),
+      Wrap(spacing: 8, children: [
+        FilledButton.icon(icon: const Icon(Icons.check), label: Text('قرأت وردي (+$g)'), onPressed: () => setPage(p + g)),
+        OutlinedButton(onPressed: () => setPage(p + 1), child: const Text('+1 صفحة')),
+        OutlinedButton(onPressed: () => setPage(p - 1), child: const Text('-1')),
+        TextButton(onPressed: () => setPage(0), child: const Text('ختمة جديدة'))]),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [const Text('وردك اليومي (صفحات):'), IconButton(icon: const Icon(Icons.remove), onPressed: () => setGoal(g - 1)), Text('$g'), IconButton(icon: const Icon(Icons.add), onPressed: () => setGoal(g + 1))])]));
+  }
+}
+
+class CalTab extends StatefulWidget { const CalTab({super.key}); @override State<CalTab> createState() => _CT(); }
+class _CT extends State<CalTab> {
+  int off = 0;
+  @override
+  Widget build(BuildContext c) {
+    final now = DateTime.now(), m = DateTime(now.year, now.month + off, 1), dim = DateUtils.getDaysInMonth(m.year, m.month), by = <int, Set<String>>{};
+    for (final t in store.tasks.where((t) => !t.del && !t.done && t.on)) {
+      for (final e in occ(t, m, dim)) { if (e.$1.year == m.year && e.$1.month == m.month) by.putIfAbsent(e.$1.day, () => {}).add(t.title); }
+    }
+    final h = hj(DateTime(m.year, m.month, 15));
+    return Column(children: [
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => setState(() => off--)),
+        Text('${DateFormat('MMMM yyyy').format(m)}  •  ${hMonths[h.hMonth - 1]} ${h.hYear} هـ', style: const TextStyle(fontWeight: FontWeight.bold)),
+        IconButton(icon: const Icon(Icons.chevron_left), onPressed: () => setState(() => off++))]),
+      Row(children: [for (final x in const ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س']) Expanded(child: Center(child: Text(x)))]),
+      Expanded(child: GridView.count(crossAxisCount: 7, children: [
+        for (var i = 0; i < m.weekday % 7; i++) const SizedBox(),
+        for (var d = 1; d <= dim; d++) InkWell(
+          onTap: by[d] == null ? null : () => showDialog(context: c, builder: (_) => AlertDialog(title: Text('$d ${DateFormat('MMMM').format(m)}'), content: Text(by[d]!.join('\n')))),
+          child: Container(margin: const EdgeInsets.all(2),
+            decoration: BoxDecoration(border: Border.all(color: (m.year == now.year && m.month == now.month && d == now.day) ? gold : Colors.black12, width: 2), borderRadius: BorderRadius.circular(8)),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text('$d', style: const TextStyle(fontWeight: FontWeight.bold)),
+              Text('${hj(DateTime(m.year, m.month, d)).hDay}', style: const TextStyle(fontSize: 11, color: gold)),
+              if (by[d] != null) const Icon(Icons.circle, size: 6, color: green)])))]))]);
+  }
+}
+
+bool get isAnd => !kIsWeb && Platform.isAndroid;
+bool get isWin => !kIsWeb && Platform.isWindows;
+
+Future<void> askPin(BuildContext c) { final ctl = TextEditingController(); return showDialog(context: c, builder: (d) => AlertDialog(title: const Text('رمز القفل (4 أرقام أو أكثر)'), content: TextField(controller: ctl, obscureText: true, keyboardType: TextInputType.number, autofocus: true),
+  actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('إلغاء')), FilledButton(onPressed: () { if (ctl.text.length >= 4) { store.setPin(ctl.text); Navigator.pop(d); } }, child: const Text('حفظ'))])); }
+
+class Gate extends StatefulWidget { const Gate({super.key}); @override State<Gate> createState() => _G(); }
+class _G extends State<Gate> {
+  bool ok = store.pin.isEmpty;
+  @override
+  Widget build(BuildContext c) => ok ? const Home() : Scaffold(backgroundColor: green, body: Center(child: SizedBox(width: 260, child: Column(mainAxisSize: MainAxisSize.min, children: [
+    const Icon(Icons.lock, size: 64, color: gold), const SizedBox(height: 16),
+    TextField(obscureText: true, autofocus: true, textAlign: TextAlign.center, keyboardType: TextInputType.number, style: const TextStyle(color: Colors.white, fontSize: 24),
+      decoration: const InputDecoration(hintText: 'أدخل رمز القفل', hintStyle: TextStyle(color: Colors.white54)), onChanged: (v) { if (v == store.pin) setState(() => ok = true); })]))));
+}
+
+List<(String, bool)> lastDays(T t) {
+  final today = dkey(DateTime.now()), ex = expDays(t, 13).where((k) => k < today || t.dd.contains(k)).toList()..sort();
+  return [for (final k in ex) (DateFormat('d/M').format(DateTime.fromMillisecondsSinceEpoch(k * 86400000, isUtc: true)), t.dd.contains(k))];
+}
+
+final qc = TextEditingController();
+Widget quickAdd(BuildContext c) => Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 0), child: TextField(controller: qc, textInputAction: TextInputAction.done,
+  decoration: const InputDecoration(prefixIcon: Icon(Icons.bolt, color: gold), hintText: 'إضافة سريعة: ذكّرني بكره 5 العصر أروح الدكتور', border: OutlineInputBorder(), isDense: true),
+  onSubmitted: (v) { final t = parseQuick(v); if (t == null) return; store.upsert(t); qc.clear(); ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text('تمت الإضافة: ${t.title} — ${when(t)}'))); }));
+
+T? parseQuick(String s) {
+  const dg = '٠١٢٣٤٥٦٧٨٩';
+  var x = s.split('').map((ch) => dg.contains(ch) ? '${dg.indexOf(ch)}' : ch).join().replaceAll(RegExp('[\u064B-\u0652]'), '');
+  x = x.replaceFirst(RegExp(r'^\s*(ذكرني|فكرني|ذكريني)\s*(ب|بـ)?\s*'), '');
+  final now = DateTime.now(); var day = DateTime(now.year, now.month, now.day); var hasDay = false;
+  for (final e in const {'بعد بكره': 2, 'بعد بكرة': 2, 'بكره': 1, 'بكرة': 1, 'غدا': 1, 'النهارده': 0, 'النهاردة': 0, 'اليوم': 0}.entries) {
+    if (x.contains(e.key)) { day = day.add(Duration(days: e.value)); x = x.replaceFirst(e.key, ' '); hasDay = true; break; }
+  }
+  if (!hasDay) {
+    for (var i = 0; i < 7; i++) {
+      if (x.contains(wd[i])) { var dl = (i + 1 - day.weekday + 7) % 7; if (dl == 0) dl = 7; day = day.add(Duration(days: dl)); x = x.replaceFirst(wd[i], ' '); hasDay = true; break; }
+    }
+  }
+  final m = RegExp(r'(?:الساعة\s*)?(\d{1,2})(?::(\d{2}))?\s*(الفجر|الصبح|صباحا|الظهر|العصر|المغرب|مساء|بليل|الليل)?').firstMatch(x);
+  int? hh, mi;
+  if (m != null && (m.group(0)!.contains('الساعة') || m.group(2) != null || (m.group(3) ?? '').isNotEmpty)) {
+    var h = int.parse(m.group(1)!); mi = int.tryParse(m.group(2) ?? '') ?? 0; final p = m.group(3) ?? '';
+    if (const ['العصر', 'المغرب', 'مساء', 'بليل', 'الليل'].contains(p) && h < 12) h += 12;
+    if (p == 'الظهر' && h < 6) h += 12;
+    hh = h; x = x.replaceFirst(m.group(0)!, ' ');
+  }
+  final title = x.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (title.isEmpty) return null;
+  final due = (!hasDay && hh == null) ? 0 : DateTime(day.year, day.month, day.day, hh ?? 9, mi ?? 0).millisecondsSinceEpoch;
+  return T(DateTime.now().microsecondsSinceEpoch % 1000000000, title, '', due, [0, 15], 0, false, false, 0)..ct = DateTime.now().millisecondsSinceEpoch;
+}
