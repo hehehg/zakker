@@ -78,3 +78,20 @@ jobs:
             --repo "${{ github.repository }}" --target "${{ github.sha }}" \
             --title "ذكّرني v1.0.${{ github.run_number }}" \
             --notes "${COMMIT_MSG:-بناء تلقائي}"
+  web:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions: { contents: read, pages: write, id-token: write }
+    environment: { name: github-pages, url: '${{ steps.dep.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable }
+      - run: flutter create . --project-name zakker --org com.zakker --platforms=web
+      - run: flutter pub get
+      - run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: build/web }
+      - id: dep
+        uses: actions/deploy-pages@v4
