@@ -21,6 +21,7 @@ dependencies:
   window_manager: ^0.4.3
   tray_manager: ^0.2.3
   launch_at_startup: ^0.3.1
+  geolocator: ^13.0.1
 dev_dependencies:
   flutter_launcher_icons: ^0.14.3
 flutter:
